@@ -2,7 +2,6 @@
 #define _POSIX_C_SOURCE 200112L
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <termios.h>
 #include <unistd.h>
 #include "game.h"
@@ -96,8 +95,12 @@ static int play(void)
         if (!moved)
             continue;
         if (moved < 0) {
-            draw(p, turn);
-            printf("\nThe guard has seen you!\n");
+            /* show the moment of capture: at once, or after the guard moved */
+            int after = !guard_sees(p.x, p.y, turn);
+
+            draw(p, turn + after);
+            printf("\nThe guard has seen you%s!\n",
+                   after ? " after their move" : "");
             return -1;
         }
         draw(p, ++turn);
@@ -115,10 +118,10 @@ static int play(void)
 int main(int argc, char **argv)
 {
     struct termios saved, raw;
-    int n = argc > 1 ? atoi(argv[1]) - 1 : 0, result = 0;
+    int n = argc > 1 ? find_level(argv[1]) : 0, result = 0;
 
-    if (n < 0 || n >= LEVELS) {
-        fprintf(stderr, "usage: %s [LEVEL 1-%d]\n", argv[0], LEVELS);
+    if (argc > 2 || n < 0) {
+        fprintf(stderr, "usage: %s [RESUME-CODE]\n", argv[0]);
         return 2;
     }
 
@@ -141,7 +144,7 @@ int main(int argc, char **argv)
         fflush(stdout);
         key = read_key();
         if (key == EOF || key == 'q') {
-            n++;
+            set_level(++n);
             result = -1;
             break;
         }
@@ -150,7 +153,7 @@ int main(int argc, char **argv)
     if (result > 0)
         printf("You have beaten all %d levels!\n", LEVELS);
     else if (n > 0)
-        printf("To start again from here: %s %d\n", argv[0], n + 1);
+        printf("To resume at %s: %s %s\n", level_name(), argv[0], level_code(n));
 
     if (tty)
         tcsetattr(STDIN_FILENO, TCSANOW, &saved);

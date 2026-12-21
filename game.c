@@ -1,4 +1,5 @@
 /* Level, sun and guard. Everything is a function of the turn number. */
+#include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
 #include "game.h"
@@ -15,6 +16,22 @@ static const Level *level = &levels[0];
 
 void set_level(int n) { level = &levels[n]; }
 const char *level_name(void) { return level->name; }
+const char *level_code(int n) { return levels[n].code; }
+
+int find_level(const char *code)
+{
+    int n, i;
+
+    for (n = 1; n < LEVELS; n++) {
+        const char *want = levels[n].code;
+
+        for (i = 0; want[i] && toupper((unsigned char)code[i]) == want[i]; i++)
+            ;
+        if (!want[i] && !code[i])
+            return n;
+    }
+    return -1;
+}
 
 Pos start_pos(void)
 {
